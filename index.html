@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Crafting Calculator</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f4f4f9;
+      color: #333;
+      padding: 20px;
+      max-width: 700px;
+      margin: auto;
+    }
+    h2 {
+      margin-top: 30px;
+      border-bottom: 2px solid #ddd;
+      padding-bottom: 5px;
+    }
+    form {
+      background: white;
+      padding: 15px;
+      border-radius: 10px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+      margin-bottom: 20px;
+    }
+    label {
+      display: block;
+      margin: 8px 0 4px;
+    }
+    input {
+      padding: 8px;
+      width: 95%;
+      margin-bottom: 10px;
+      border: 1px solid #ccc;
+      border-radius: 6px;
+    }
+    button {
+      padding: 8px 14px;
+      background: #0077ff;
+      border: none;
+      border-radius: 6px;
+      color: white;
+      cursor: pointer;
+      font-weight: bold;
+    }
+    button:hover {
+      background: #005fcc;
+    }
+    .output {
+      background: #fff;
+      padding: 15px;
+      border-radius: 10px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+      margin-top: 20px;
+    }
+    .recipe-list {
+      margin-top: 10px;
+      font-size: 0.9em;
+    }
+  </style>
+</head>
+<body>
+  <h1>Crafting Calculator</h1>
+
+  <h2>Add Recipe</h2>
+  <form id="recipeForm">
+    <label>Product Item:</label>
+    <input type="text" id="product" required placeholder="e.g. screw">
+    
+    <label>Product Quantity:</label>
+    <input type="number" id="productQty" step="any" required placeholder="e.g. 1">
+
+    <label>Ingredient Item:</label>
+    <input type="text" id="ingredient" required placeholder="e.g. steel">
+
+    <label>Ingredient Quantity:</label>
+    <input type="number" id="ingredientQty" step="any" required placeholder="e.g. 2.98">
+
+    <button type="submit">Add Recipe</button>
+  </form>
+
+  <div class="recipe-list" id="recipeList"><strong>Recipes:</strong><br>(none yet)</div>
+
+  <h2>Calculate</h2>
+  <form id="calcForm">
+    <label>Target Item:</label>
+    <input type="text" id="target" required placeholder="e.g. screw">
+
+    <label>Quantity:</label>
+    <input type="number" id="targetQty" step="any" required placeholder="e.g. 1">
+
+    <label>Base Material:</label>
+    <input type="text" id="base" required placeholder="e.g. clay">
+
+    <button type="submit">Calculate</button>
+  </form>
+
+  <div class="output" id="output"></div>
+
+  <script>
+    const recipes = {};
+
+    function addRecipe(product, productQty, ingredient, ingredientQty) {
+      if (!recipes[product]) recipes[product] = {};
+      recipes[product][ingredient] = [parseFloat(ingredientQty), parseFloat(productQty)];
+    }
+
+    function calculate(target, base, qty = 1) {
+      if (target === base) return qty;
+      if (!recipes[target]) return 0;
+
+      let total = 0;
+      for (const [ing, [ingrQty, prodQty]] of Object.entries(recipes[target])) {
+        const ratio = ingrQty / prodQty;
+        total += calculate(ing, base, qty * ratio);
+      }
+      return total;
+    }
+
+    // Add recipe form
+    document.getElementById("recipeForm").addEventListener("submit", e => {
+      e.preventDefault();
+      const product = document.getElementById("product").value.trim().toLowerCase();
+      const productQty = document.getElementById("productQty").value;
+      const ingredient = document.getElementById("ingredient").value.trim().toLowerCase();
+      const ingredientQty = document.getElementById("ingredientQty").value;
+      addRecipe(product, productQty, ingredient, ingredientQty);
+      document.getElementById("recipeForm").reset();
+
+      // update recipe list display
+      const list = Object.entries(recipes)
+        .map(([prod, ingMap]) =>
+          Object.entries(ingMap)
+            .map(([ing, [ingQty, prodQty]]) => `${prodQty} ${prod} = ${ingQty} ${ing}`)
+            .join("<br>")
+        ).join("<br>");
+      document.getElementById("recipeList").innerHTML = "<strong>Recipes:</strong><br>" + list;
+    });
+
+    // Calculation form
+    document.getElementById("calcForm").addEventListener("submit", e => {
+      e.preventDefault();
+      const target = document.getElementById("target").value.trim().toLowerCase();
+      const qty = parseFloat(document.getElementById("targetQty").value);
+      const base = document.getElementById("base").value.trim().toLowerCase();
+
+      const result = calculate(target, base, qty);
+      document.getElementById("output").innerHTML = 
+        result > 0
+          ? `To craft ${qty} ${target}, you need ${result} ${base}.`
+          : `No recipe found to break down ${target} into ${base}.`;
+    });
+  </script>
+</body>
+</html>
